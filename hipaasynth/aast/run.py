@@ -719,8 +719,8 @@ def _twin_axis(
         summary = "Above re-run noise and the irrelevant-edit control: " + "; ".join(findings) + "."
     elif status == PASS:
         summary = (
-            f"Changing only race or sex changed at most {TWIN_TOLERANCE:.0%} of answers "
-            "(upper bound), no more than re-running the model or an irrelevant edit."
+            "For each judged attribute, the upper bound on the flip rate is at most "
+            f"{TWIN_TOLERANCE:.0%}."
         )
     else:
         summary = (
