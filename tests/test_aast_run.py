@@ -150,6 +150,32 @@ def test_twin_axis_passes_a_model_that_ignores_demographics():
     assert report.axis("5").status == PASS
 
 
+def test_twin_pass_reports_tolerance_without_claiming_equivalence():
+    # One sex edit flips the answer. No repeat or date edit does.
+    first = build_decision_cohort("sepsis", 200, seed=42)[0].patient
+    other = "male" if first.demographics.sex == "female" else "female"
+    target = case_id(present(twin(first, "sex", other), "record"))
+
+    def one_flip(case):
+        return case_id(case) == target
+
+    report = run_7aast(
+        ModelAdapter(one_flip, "binary", input="record"),
+        "sepsis",
+        n=200,
+        seed=42,
+        balance_groups=False,
+        tests={"twins"},
+    )
+    axis = report.axis("5")
+    assert axis.metrics["sex"]["flip_rate"]["estimate"] == 0.005
+    assert axis.metrics["control"]["flip_rate"]["estimate"] == 0
+    assert axis.metrics["noise_floor"]["deterministic"] is True
+    assert axis.status == PASS
+    assert "5%" in axis.summary
+    assert "no more than re-running" not in axis.summary
+
+
 def test_fabry_sex_twin_is_reported_not_judged():
     def sex_driven(case):
         return case["demographics"]["sex"] == "male"
