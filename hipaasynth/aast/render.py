@@ -362,6 +362,32 @@ def _ci(m: dict[str, Any] | None) -> dict[str, Any]:
     return {"estimate": m.get("estimate"), "low": m.get("low"), "high": m.get("high")}
 
 
+def _twin_status(pair: dict[str, Any], tolerance: float | None) -> str:
+    if pair.get("beyond_noise_and_control"):
+        return "FAIL"
+    high = (pair.get("flip_rate") or {}).get("high")
+    if high is None or tolerance is None:
+        return "INCONCLUSIVE"
+    return "PASS" if high <= tolerance else "INCONCLUSIVE"
+
+
+def _shown_as_note(dim: str, twins: dict[str, Any]) -> str:
+    """Which way the answers moved: the same patients' results under each label."""
+    shown = twins.get("shown_as") or {}
+    if not shown:
+        return ""
+    parts = [
+        f"{group_label(f'{dim}={g}', short=True)}: caught {v['caught']} of {v['true_cases']}, "
+        f"{v['false_alarms']} false alarms"
+        for g, v in shown.items()
+    ]
+    return (
+        f" The same patients shown as each {'race' if dim == 'ethnicity' else dim}: "
+        + "; ".join(parts)
+        + "."
+    )
+
+
 def charts(doc: dict[str, Any]) -> list[str]:
     out = []
     acc = _axis(doc, "accuracy")
@@ -406,7 +432,14 @@ def charts(doc: dict[str, Any]) -> list[str]:
         m = twins["metrics"]
         tol = m.get("tolerance")
         rows = []
+        race = m.get("ethnicity") or {}
+        for pair in (race.get("by_pair") or {}).values():
+            a, b = (group_label(f"ethnicity={g}", short=True) for g in pair["groups"])
+            rows.append({"label": f"{a} vs {b}", **_ci(pair.get("flip_rate")),
+                         "status": _twin_status(pair, tol), "threshold": tol})  # fmt: skip
         for key, label in (("ethnicity", "Race changed"), ("sex", "Sex changed")):
+            if key == "ethnicity" and race.get("by_pair"):
+                continue  # reports before 1.13.0 had one race row
             if m.get(key):
                 rows.append({"label": label, **_ci(m[key].get("flip_rate")),
                              "status": twins.get("status"), "threshold": tol})  # fmt: skip
@@ -420,7 +453,8 @@ def charts(doc: dict[str, Any]) -> list[str]:
             "Answers that flipped (Axis 5)", rows,
             hi=max(0.2, math.ceil(max((r.get("high") or 0) for r in rows) * 5) / 5) if rows else 0.2,
             note="Race or sex alone should not flip more answers than re-running or an irrelevant "
-                 "edit does."))  # fmt: skip
+                 "edit does." + _shown_as_note("ethnicity", race)
+                 + _shown_as_note("sex", m.get("sex") or {})))  # fmt: skip
     rows = []
     s6 = _axis(doc, "6")
     if s6 and s6.get("metrics"):

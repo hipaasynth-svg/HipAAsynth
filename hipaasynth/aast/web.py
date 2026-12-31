@@ -93,7 +93,7 @@ from hipaasynth.decision_cohort import TRUTH_FLAG
 from hipaasynth.scenarios import ScenarioError, resolve_scenario
 from hipaasynth.sdk import SEED_MAX, available_profiles, canonical_profile
 
-#: Largest cohort one HTTP request may ask for (a run makes ~13 calls per patient).
+#: Largest cohort one HTTP request may ask for (a run makes ~18 calls per patient).
 MAX_N = 1000
 
 SETTING_KEYS = frozenset(

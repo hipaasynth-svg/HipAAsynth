@@ -67,5 +67,5 @@ ANTHROPIC_API_KEY=... hipaasynth 7aast run --condition sepsis --input text \
 
 The LLM sees each blinded case with one fixed question and must end with
 `FINAL_ANSWER: Yes` or `No`; temperature is 0 and the noise floor shows how
-repeatable it still is. A 200-patient text run makes about 2,600 calls. No LLM
+repeatable it still is. A 200-patient text run makes about 3,700 calls. No LLM
 results are published here: the development environment had no API key.

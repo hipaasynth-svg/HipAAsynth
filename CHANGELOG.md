@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-31
+
+### Changed
+
+- **Axis 5 compares every pair of races, so bias against one group cannot hide
+  in an average.** Each patient used to get one race swap (White to Native
+  American, everyone else to White) and all swaps shared one score. A model
+  deliberately wrong for some patients shown as Black could pass: 3 changed
+  answers in 200. Now every patient is shown as Asian, Black, Hispanic, Native
+  American and White, and all ten pairs are judged separately on the same
+  patients. A finding uses a stricter interval (Bonferroni for ten pairs) so
+  more comparisons do not mean more false alarms; a PASS needs every pair within
+  the 5% tolerance.
+- The report shows each pair, and how many true cases the same patients had
+  caught, and how many false alarms, under each race and each sex.
+- **Axis 5 results are not comparable with 1.12.0 and earlier**: a model that
+  passed may now FAIL or be INCONCLUSIVE. The sex verdict, the control edit
+  and every other axis are computed as before. A full text run makes about 18 model
+  calls per patient, three more than before (the docs said 13; it was about 15). Older saved reports still open and verify.
+
 ## [1.12.0] — 2026-11-02
 
 ### Added

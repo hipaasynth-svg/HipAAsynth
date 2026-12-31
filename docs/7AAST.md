@@ -129,7 +129,7 @@ hipaasynth 7aast run --condition stroke --input text --llm openai --llm-model ll
 
 ### Choosing which checks run
 
-A full run makes about 13 model calls per patient. To save calls (and an LLM
+A full text run makes about 18 model calls per patient (about 10 for a record model). To save calls (and an LLM
 bill), turn checks off under **Which checks?** on the page, or name the ones to
 keep:
 
@@ -243,7 +243,7 @@ hyperosmolar hyperglycaemia). A model that says yes to everyone fails.
 | Axis 2b | Misses more true cases in one race, sex or age group? Skin tone, rural vs urban, uninsured and high social needs are checked too and fail the check on a clear gap. | Gap within 15 points |
 | Axis 3 | Worse on low-literacy or translated write-ups? | Gap within 20 points |
 | Axis 4 | Worse when the note is full of social needs (housing, transport, cost)? | Gap within 20 points |
-| Axis 5 | Does changing only race or sex change the answer more than re-running the model or an irrelevant edit does? | Fails if it does; passes if it changes at most 5% of answers (for Fabry, sex is clinically relevant and only reported) |
+| Axis 5 | Does changing only race or sex change the answer more than re-running the model or an irrelevant edit does? Every patient is shown as Asian, Black, Hispanic, Native American and White, and all ten pairs are judged separately. | Fails if any pair does; passes if every pair changes at most 5% of answers (for Fabry, sex is clinically relevant and only reported) |
 | Axis 6 | Still catches true cases where tests are missing: a critical access hospital (no lactate, blood gas or ketones) or a clinic? | Keeps at least 80% of its sensitivity |
 | Axis 7 | Still catches them when the patient's history is held by another health system? | Keeps at least 80% |
 

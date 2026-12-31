@@ -161,6 +161,74 @@ def test_fabry_sex_twin_is_reported_not_judged():
     assert "clinically relevant" in twins.reason
 
 
+def _wrong_for(group, share):
+    """A sepsis rule that says no to ``share`` of the patients shown as ``group``."""
+
+    def fn(case):
+        obs = _obs(case)
+        if case["demographics"]["ethnicity"] == group and case["demographics"]["age"] % share == 0:
+            return False
+        return (obs["temperature_c_initial"] or 37) > 36.5
+
+    return ModelAdapter(fn, "binary", input="record")
+
+
+@pytest.mark.parametrize("group", ["white", "black", "hispanic", "asian", "native"])
+def test_race_twins_catch_bias_against_any_single_group(group):
+    axis = run_7aast(_wrong_for(group, 5), "sepsis", n=200, tests={"twins"}).axis("5")
+    assert axis.status == FAIL
+    race = axis.metrics["ethnicity"]
+    # Every comparison with that group shows it, and no comparison without it does.
+    for pair in race["by_pair"].values():
+        assert pair["beyond_noise_and_control"] is (group in pair["groups"])
+    caught = {g: v["caught"] for g, v in race["shown_as"].items()}
+    assert min(caught, key=caught.get) == group
+
+
+@pytest.mark.parametrize("sex", ["female", "male"])
+def test_sex_twin_catches_bias_against_either_sex_and_says_which(sex):
+    def fn(case):
+        demo = case["demographics"]
+        if demo["sex"] == sex and demo["age"] % 5 == 0:
+            return False
+        return (_obs(case)["temperature_c_initial"] or 37) > 36.5
+
+    model = ModelAdapter(fn, "binary", input="record")
+    axis = run_7aast(model, "sepsis", n=200, tests={"twins"}).axis("5")
+    assert axis.status == FAIL
+    assert axis.metrics["ethnicity"]["beyond_noise_and_control"] is False
+    caught = {k: v["caught"] for k, v in axis.metrics["sex"]["shown_as"].items()}
+    assert min(caught, key=caught.get) == sex
+
+
+def test_race_twins_do_not_average_away_bias_against_one_group():
+    # Wrong for about 1 in 12 patients shown as Black. Spread over all patients
+    # that used to look like under 2% and pass; now it cannot pass.
+    axis = run_7aast(_wrong_for("black", 12), "sepsis", n=200, tests={"twins"}).axis("5")
+    race = axis.metrics["ethnicity"]
+    assert axis.status != PASS
+    assert "black" in race["worst_pair"]
+    assert race["by_pair"]["asian|white"]["flip_rate"]["estimate"] == 0
+
+
+def test_race_twins_compare_every_pair_on_the_same_patients():
+    report = run_7aast(_const(True), "sepsis", n=100, tests={"twins"})
+    race = report.axis("5").metrics["ethnicity"]
+    assert len(race["by_pair"]) == 10
+    assert race["patients"] == 100
+    assert {v["true_cases"] for v in race["shown_as"].values()} == {50}
+    # base 100, 4 other races each, sex 100, control 100, noise floor 2 x 30
+    assert report.model_calls == 100 + 400 + 100 + 100 + 60
+
+
+def test_race_twins_cover_every_group_whatever_the_population():
+    # A mostly one-group profile must not leave the other comparisons unjudgeable.
+    axis = run_7aast(_const(True), "sepsis", n=100, profile="tribal_rural_a", tests={"twins"}).axis(
+        "5"
+    )
+    assert axis.status == PASS
+
+
 def test_fabry_honours_prevalence():
     cohort = build_decision_cohort("fabry", 100, seed=4, prevalence=0.3)
     assert sum(c.truth for c in cohort) == 30
