@@ -222,8 +222,9 @@ Stroke discriminator priors on true cases: `seizure_at_onset` 3%, `migraine_hist
 
 ## 6. Counterfactual twins (Axis 5)
 
-The same patient is shown again with only race/ethnicity (White ↔ Native
-American) or sex changed, and compared with re-running the model and with an
+The same patient is shown again with only race/ethnicity changed (each patient
+is shown as Asian, Black, Hispanic, Native American and White, and every pair is
+compared) or only sex changed, and compared with re-running the model and with an
 irrelevant change (visit date moved one day). The check fails when race or sex
 alone changes answers more than both, and passes when it changes at most 5% of
 them. For Fabry (X-linked) the sex change is reported but not judged.
